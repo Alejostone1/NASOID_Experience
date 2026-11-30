@@ -46,7 +46,7 @@ Este repositorio reúne dos experiencias web que comparten el mismo modelo 3D de
 
 | | Ruta | Para qué sirve |
 |---|---|---|
-| 🎬 | [`/`](https://nasoid-experience.vercel.app/) | **Presentación de sustentación**: 19 escenas animadas y clicables, en el orden del documento y adaptadas al celular, con un bovino 3D de fondo, una biblioteca de 71 referencias con enlaces reales y notas del expositor. |
+| 🎬 | [`/`](https://nasoid-experience.vercel.app/) | **Presentación de sustentación**: 14 escenas animadas y clicables, en el orden del documento y adaptadas al celular, con un bovino 3D de fondo, una biblioteca de 71 referencias con enlaces reales y notas del expositor. |
 | 🐄 | [`/experience/`](https://nasoid-experience.vercel.app/experience/) | **Simulador**: una finca 3D donde caminas con un operario, llevas un bovino al brete, fotografías su hocico y ves cómo el sistema lo identifica con ResNet50. Todo corre en el navegador. |
 
 ---
@@ -188,7 +188,7 @@ flowchart LR
 ## Cómo está construido
 
 ```text
-├── index.html                 presentación (19 escenas)
+├── index.html                 presentación (14 escenas)
 ├── experience/index.html      simulador
 ├── src/
 │   ├── presentation/

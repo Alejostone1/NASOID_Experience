@@ -46,9 +46,9 @@ def responsive(b):
 def presentation(b):
     pg = b.new_page(viewport={'width': 1440, 'height': 810}); watch(pg, 'pres')
     pg.goto(BASE); pg.wait_for_function('window.NASOID_P', timeout=120000)
-    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 19 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
-    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'contexto', 'planteamiento', 'efectos', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'tabla1']
-    check('pres.orden_documento', ids[:10] == want and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
+    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 14 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
+    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'planteamiento', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'estado-arte']
+    check('pres.orden_documento', ids[:8] == want and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
     links = pg.eval_on_selector_all('a.btn.amber', 'els => els.map(e => e.getAttribute("href"))')
     check('pres.boton_simulador', len(links) >= 2 and all('experience' in l for l in links), links)
     for i in range(n):
@@ -57,10 +57,9 @@ def presentation(b):
     check('pres.navegacion_teclado', pg.evaluate('NASOID_P.idx') == n - 1)
     txt = pg.eval_on_selector('#slides', 'e => e.textContent')
     check('pres.cifras_documento', all(x in txt for x in ['Entrega y sustentación', 'Identidad asignada', 'Capacitación y bibliografía', 'Alta confiabilidad', 'Problema central']))
-    check('pres.tabla1_metodologia', all(x in txt for x in ['Positivista', 'Cuantitativo', 'Aplicada', 'Correlacional', 'No experimental']))
     pg.keyboard.press('Home'); pg.wait_for_timeout(500); check('pres.home', pg.evaluate('NASOID_P.idx') == 0)
     # interacciones
-    pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('efectos'))"); pg.wait_for_timeout(3000); pg.click('.ef-i >> nth=2'); pg.wait_for_timeout(500); check('pres.efectos_clic', 'trazabilidad' in pg.inner_text('#ef-why').lower(), pg.inner_text('#ef-why')[:60])
+    pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('planteamiento'))"); pg.wait_for_timeout(7000); pg.click('.pp-e >> nth=2'); pg.wait_for_timeout(500); check('pres.efectos_clic', 'trazabilidad' in pg.inner_text('#pp-why').lower(), pg.inner_text('#pp-why')[:60])
     pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('estado-arte'))"); pg.wait_for_timeout(2000); pg.click('.tl-dot >> nth=5'); t = pg.inner_text('#tl-card'); check('pres.linea_tiempo_clic', len(t) > 20, t[:60])
     pg.click('#tl-card .cite'); pg.wait_for_timeout(600); check('pres.cita_abre_biblioteca', pg.is_visible('#biblio') and pg.evaluate("document.querySelector('#biblio').dataset.focus") != '')
     nref = pg.eval_on_selector_all('#biblio .ref', 'e => e.length'); nlinks = pg.eval_on_selector_all('#biblio .ref-links a[href^="http"]', 'e => e.length')
@@ -68,8 +67,8 @@ def presentation(b):
     pg.fill('#biblio [data-q]', 'ResNet'); pg.wait_for_timeout(2000); k = pg.eval_on_selector_all('#biblio .ref', 'e => e.length'); check('pres.biblioteca_busqueda', 0 < k < 71, k)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     check('pres.biblioteca_escape', not pg.is_visible('#biblio .bib-tools'))
-    pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('tabla1'))"); pg.wait_for_timeout(2000); pg.click('.t2-r >> nth=0'); pg.wait_for_timeout(600)
-    check('pres.tabla1_porque', 'Interpretativo' in pg.inner_text('.t1-x >> nth=0'))
+    pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('metodologia'))"); pg.wait_for_timeout(2500); pg.click('.slide.on .step >> nth=1'); pg.wait_for_timeout(800)
+    check('pres.escalera_clic', len(pg.inner_text('.slide.on .lo').strip()) > 20, pg.inner_text('.slide.on .lo')[:60])
     check('pres.narrador_sin_nombre', pg.inner_text('#speaker').strip() == '' and 'Daniel' not in pg.inner_text('#notes') and 'John' not in pg.inner_text('#notes'))
     pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('estado-arte'))"); pg.wait_for_timeout(1500); pg.click('.seg-toggle [data-v=corpus]'); pg.wait_for_timeout(800)
     vis = lambda: pg.eval_on_selector_all('.cc', 'els => els.filter(e => e.offsetParent).length')

@@ -45,31 +45,61 @@ const SCREENS = [
 
 export const DOCUMENTO = {
   planteamiento: {
-    id: 'planteamiento', title: 'Planteamiento del problema', spk: 'D', shot: { look: 'muzzle', rel: [-0.95, 0.16, 1.5], lookOff: [0, -0.05, -0.5], shift: 0.26, headUp: true },
-    html: () => `<div class="col pl2">
-      <div class="eyebrow" data-a>2 · Planteamiento del problema</div>
+    id: 'planteamiento', title: 'Planteamiento del problema', spk: 'D', wide: true, hide3d: true,
+    html: () => `<div class="col wide pp-col">
+      <div class="eyebrow" data-a>2 · Planteamiento del problema · clic en cada efecto</div>
       <h2 data-a>Planteamiento del <em>problema</em></h2>
-      <div class="pl2-card" data-a>
-        <small>Problema central</small>
-        <b class="pl-core">Baja confiabilidad en la identificación de ganado bovino</b>
-        <p>No es fácil comprobar con seguridad que un animal corresponde realmente a la identidad que se le asignó.</p>
-        <div class="pl2-id"><div class="pl2-mz"><canvas width="180" height="180"></canvas><i class="pl2-scan"></i><i class="pl2-ring"></i></div>
-          <div class="pl2-who"><span>Identidad asignada</span><b class="pl-code">BOV-012</b><em class="pl2-st">Verificando…</em></div></div>
-        <div class="pl-facts"><span><b>29,5 M</b> bovinos en Colombia</span><span><b>Sin</b> plataforma propia en muchas fincas</span></div>${C('r11', 'r06', 'r07')}
+      <div class="pp interactive" data-a>
+        <div class="pp-ctx"><small>Contexto · Colombia</small>
+          <div class="pp-f"><b data-to="29.5" data-dec="1">0</b><span>millones de bovinos</span></div>
+          <div class="pp-f"><b data-to="46" data-suf=" %">0</b><span>del PIB pecuario</span></div>
+          <div class="pp-f"><b data-to="33650">0</b><span>casos de abigeato denunciados (2010–2023)</span></div>
+          <p class="pp-root">Hay sistemas oficiales (SINIGAN), pero muchas fincas no tienen una plataforma propia.</p>
+          <div class="pp-cites">${C('r11', 'r61', 'r06', 'r07')}</div></div>
+        <div class="pp-core"><small>Problema central</small><b class="pl-core">Baja confiabilidad en la identificación de ganado bovino</b>
+          <div class="pl2-id"><div class="pl2-mz"><canvas width="160" height="160"></canvas><i class="pl2-scan"></i><i class="pl2-ring"></i></div>
+            <div class="pl2-who"><span>Identidad asignada</span><b class="pl-code">BOV-012</b><em class="pl2-st">Verificando…</em></div></div></div>
+        <div class="pp-eff"><small>Efectos</small>${EFF_SHORT.map((t, i) => `<button class="pp-e" data-i="${i}"><i>${i + 1}</i><b>${t}</b></button>`).join('')}<div class="pp-why" id="pp-why"></div></div>
+        <svg class="pp-lines" aria-hidden="true"></svg>
       </div></div>`,
-    mount(root) { const cv = $('.pl2-mz canvas', root); cv.getContext('2d').drawImage(generateMuzzle(12, 'pigmentado', 'limpio', 220).color, 0, 0, cv.width, cv.height); },
+    mount(root) {
+      const cv = $('.pl2-mz canvas', root); cv.getContext('2d').drawImage(generateMuzzle(12, 'pigmentado', 'limpio', 200).color, 0, 0, cv.width, cv.height);
+      const show = i => { $$('.pp-e', root).forEach((b, k) => b.classList.toggle('on', k === i)); $$('.pp-lines path.e', root).forEach((p, k) => p.classList.toggle('on', k === i)); $('#pp-why').innerHTML = `<b>${PROBLEM.effects[i].t}.</b> ${EFF_WHY[i][0]} ${C(...EFF_WHY[i][1])}`; gsap.fromTo('#pp-why', { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 }); };
+      this._show = show; $$('.pp-e', root).forEach(b => b.onclick = () => { clearInterval(this._auto); show(+b.dataset.i); });
+      const draw = () => {
+        const box = $('.pp', root), B = box.getBoundingClientRect(), svgEl = $('.pp-lines', root);
+        if (getComputedStyle(svgEl).display === 'none') return [];
+        const R = el => el.getBoundingClientRect(), ctx = R($('.pp-ctx', root)), core = R($('.pp-core', root));
+        const cy = core.top - B.top + core.height / 2, x1 = ctx.right - B.left, x2 = core.left - B.left, x3 = core.right - B.left;
+        let h = `<path class="c" d="M${x1},${cy} L${x2 - 4},${cy}"/>`;
+        h += $$('.pp-e', root).map(b => { const r = R(b), x = r.left - B.left, y = r.top - B.top + r.height / 2; return `<path class="e" d="M${x3},${cy} C${x3 + 40},${cy} ${x - 40},${y} ${x},${y}"/>`; }).join('');
+        svgEl.setAttribute('viewBox', `0 0 ${B.width} ${B.height}`); svgEl.innerHTML = h; return $$('path', svgEl);
+      };
+      this._draw = draw; addEventListener('resize', () => root.classList.contains('on') && draw());
+    },
     enter(root) {
+      clearInterval(this._auto); this._tl?.kill();
       const code = $('.pl-code', root), st = $('.pl2-st', root), mz = $('.pl2-mz', root);
       code.textContent = 'BOV-012'; code.classList.remove('lost'); st.textContent = 'Verificando…'; st.classList.remove('bad'); mz.classList.remove('bad');
-      this._tl?.kill(); const tl = this._tl = gsap.timeline({ delay: 0.5 });
-      tl.fromTo('.pl2-card', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' })
-        .fromTo($('.pl-core', root), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, ease: 'power2.inOut' }, '-=0.3')
-        .fromTo(mz, { opacity: 0, scale: 0.7, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(1.8)' }, '-=0.5')
-        .fromTo($('.pl2-scan', root), { top: '6%' }, { top: '90%', duration: 0.7, repeat: 3, yoyo: true, ease: 'sine.inOut' })
-        .to({ v: 0 }, { v: 1, duration: 0.9, ease: 'none', onUpdate: () => { code.textContent = 'BOV-' + String(Math.floor(Math.random() * 900 + 100)); }, onComplete: () => { code.textContent = 'BOV-¿?'; code.classList.add('lost'); st.textContent = 'No se puede comprobar'; st.classList.add('bad'); mz.classList.add('bad'); } }, '-=1.2')
-        .fromTo($$('.pl-facts span', root), { opacity: 0, y: 10 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.45 });
+      $('#pp-why').innerHTML = ''; $$('.pp-e', root).forEach(b => b.classList.remove('on'));
+      gsap.set($$('.pp-e', root), { opacity: 0, x: 16 }); gsap.set($('.pp-core', root), { opacity: 0, scale: 0.9 });
+      gsap.fromTo($$('.pp-f, .pp-root', root), { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.5, delay: 0.3 });
+      $$('.pp-f b', root).forEach((el, k) => { const to = +el.dataset.to, dec = +(el.dataset.dec || 0), suf = el.dataset.suf || '', o = { v: 0 }; gsap.to(o, { v: to, duration: 1.4, delay: 0.35 + k * 0.15, ease: 'power2.out', onUpdate: () => { el.textContent = fmt(o.v, dec) + suf; } }); });
+      setTimeout(() => {
+        const paths = this._draw?.() || [], tl = this._tl = gsap.timeline();
+        paths.forEach(p => { const L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L, strokeDashoffset: L }); });
+        if (paths[0]) tl.to(paths[0], { strokeDashoffset: 0, duration: 0.5, ease: 'power2.inOut' });
+        tl.to($('.pp-core', root), { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)' })
+          .fromTo($('.pl-core', root), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut' }, '-=0.3')
+          .fromTo($('.pl2-scan', root), { top: '6%' }, { top: '90%', duration: 0.5, repeat: 3, yoyo: true, ease: 'sine.inOut' })
+          .to({ v: 0 }, { v: 1, duration: 0.7, ease: 'none', onUpdate: () => { code.textContent = 'BOV-' + String(Math.floor(Math.random() * 900 + 100)); }, onComplete: () => { code.textContent = 'BOV-¿?'; code.classList.add('lost'); st.textContent = 'No se puede comprobar'; st.classList.add('bad'); mz.classList.add('bad'); } }, '-=1');
+        paths.slice(1).forEach((p, i) => { tl.to(p, { strokeDashoffset: 0, duration: 0.4, ease: 'power2.out' }, i ? '-=0.2' : '+=0.1').to($$('.pp-e', root)[i], { opacity: 1, x: 0, duration: 0.4, ease: 'back.out(2)' }, '-=0.25'); });
+        if (!paths.length) tl.to($$('.pp-e', root), { opacity: 1, x: 0, stagger: 0.15, duration: 0.4 });
+        tl.call(() => { this._show(0); let k = 0; this._auto = setInterval(() => { if (!root.classList.contains('on')) return clearInterval(this._auto); k = (k + 1) % 4; this._show(k); }, 4200); });
+      }, 900);
     },
-    notes: { idea: 'El problema central: baja confiabilidad para comprobar que un animal es quien se dice que es.', guion: ['En Colombia hay 29,5 millones de bovinos y la ganadería aporta el 46 % del PIB pecuario; identificar a cada animal es clave para el control sanitario, la comercialización y la prevención del abigeato.', 'Existen sistemas oficiales como SINIGAN, pero muchas fincas no tienen una plataforma tecnológica propia para apoyar y verificar la identificación: dependen de planillas, aretes que se pierden y registros en papel que se pueden alterar.', 'Eso produce el problema central: la baja confiabilidad en la identificación, es decir, la dificultad para comprobar con seguridad que un animal corresponde a la identidad que se le asignó.'] },
+    leave() { clearInterval(this._auto); },
+    notes: { idea: 'Del contexto al problema central y de ahí a sus cuatro efectos, en una sola escena.', guion: ['En Colombia hay 29,5 millones de bovinos; la ganadería aporta el 46 % del PIB pecuario, y entre 2010 y 2023 se denunciaron 33.650 casos de abigeato.', 'Existen sistemas oficiales como SINIGAN, pero muchas fincas no tienen una plataforma tecnológica propia: dependen de planillas, aretes que se pierden y registros en papel que se pueden alterar.', 'Eso produce el problema central: la baja confiabilidad en la identificación, es decir, la dificultad para comprobar con seguridad que un animal corresponde a la identidad que se le asignó.', 'De ahí nacen cuatro efectos: más vulnerabilidad ante el robo, pérdidas económicas, errores en la trazabilidad y limitaciones para controlar la movilización.'] },
   },
 
   efectos: {
