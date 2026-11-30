@@ -27,7 +27,7 @@ const ORDER = [
   ['2 · Planteamiento del problema', ['planteamiento', 'pregunta']],
   ['3 · Justificación', ['justificacion']],
   ['4 · Objetivos y alcance', ['objetivos', 'alcance']],
-  ['5 · Metodología', ['metodologia']],
+  ['5 · Metodología', ['metodologia', 'campo']],
   ['6 · Marco de referencia', ['estado-arte', 'funciona', 'arquitectura']],
   ['7 · Aspectos administrativos', ['administrativos']],
   ['Cierre', ['cierre', 'referencias', 'experiencia']],

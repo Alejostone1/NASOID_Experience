@@ -1,5 +1,5 @@
 /* Diapositivas que siguen capítulos del documento: 2 · Planteamiento y efectos,
-   3 · Justificación, 4.3 · Alcance y 7 · Aspectos administrativos.
+   3 · Justificación, 4.3 · Alcance, 5 · Trabajo de campo y 7 · Aspectos administrativos.
    Poco texto en pantalla: la explicación completa va en las notas del expositor. */
 import gsap from 'gsap';
 import { PROBLEM, SCOPE } from '../../shared/content.js';
@@ -43,7 +43,86 @@ const SCREENS = [
   `<div class="sc sc-db">${[['19', 'bovinos'], ['42', 'consultas'], ['3', 'alertas'], ['0,91', 'confianza']].map(([n, l], k) => `<div class="sc-t" style="--k:${k}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`,
 ];
 
+/** 5 · Trabajo de campo: la guía SINIGAN original (con datos personales difuminados) y fotos de las fincas.
+ *  Los pies de foto solo dicen lo que se ve en cada imagen. */
+const CAMPO_IMG = `${import.meta.env.BASE_URL}campo/`;
+const CAMPO_SHEET = { src: 'planilla-sinigan.webp', cap: 'Planilla SINIGAN original · nombres y cédulas difuminados', alt: 'Guía sanitaria de movilización expedida en el punto de servicio SINIGAN virtual, con los nombres y las cédulas difuminados' };
+const CAMPO_FOTOS = [
+  ['potrero.webp', 'Bovinos en el potrero', -5],
+  ['corral.webp', 'Bovino en el corral', 3],
+  ['arete.webp', 'Arete de identificación', -2],
+  ['sujecion.webp', 'Bovino sujetado', 4],
+  ['hocico-frente.webp', 'Hocico de frente', -4],
+  ['hocico-detalle.webp', 'Detalle del hocico', 2.5],
+];
+/** Visor ampliado compartido (fuera de la diapositiva, que se desplaza con transformaciones). */
+function campoLightbox() {
+  let lb = document.getElementById('cp-lb');
+  if (lb) return lb;
+  lb = document.createElement('div'); lb.id = 'cp-lb'; lb.className = 'cp-lb interactive hidden';
+  lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Imagen ampliada');
+  lb.innerHTML = '<figure class="cp-lb-fig"><img alt=""><figcaption></figcaption></figure><button class="cp-lb-x" aria-label="Cerrar (Esc)">×</button>';
+  document.body.append(lb);
+  const close = () => { if (lb.classList.contains('hidden')) return; gsap.to(lb, { opacity: 0, duration: 0.2, onComplete: () => { lb.classList.add('hidden'); gsap.set(lb, { clearProps: 'opacity' }); } }); lb._from?.focus?.(); };
+  lb.addEventListener('click', e => { if (!e.target.closest('.cp-lb-fig img')) close(); });
+  addEventListener('keydown', e => {
+    if (lb.classList.contains('hidden')) return;
+    if (e.key === 'Escape') close();
+    e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); // mientras está abierto, las teclas no cambian de diapositiva
+  }, true);
+  lb.open = (src, cap, alt, from) => {
+    const img = $('img', lb); img.src = src; img.alt = alt || cap; $('figcaption', lb).textContent = cap; lb._from = from;
+    lb.classList.remove('hidden'); $('.cp-lb-x', lb).focus({ preventScroll: true });
+    gsap.fromTo(lb, { opacity: 0 }, { opacity: 1, duration: 0.25 }); gsap.fromTo($('.cp-lb-fig', lb), { scale: 0.86, y: 20 }, { scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.6)' });
+  };
+  lb.close = close;
+  return lb;
+}
+
 export const DOCUMENTO = {
+  campo: {
+    id: 'campo', title: 'Trabajo de campo', spk: 'D', wide: true, hide3d: true,
+    html: () => `<div class="col wide cp-col">
+      <div class="eyebrow" data-a>5 · Metodología · trabajo de campo</div>
+      <h2 data-a>Así se ve el <em>trabajo de campo</em>.</h2>
+      <div class="cp interactive">
+        <div class="cp-desk"><button class="cp-sheet" data-src="${CAMPO_SHEET.src}" data-cap="${CAMPO_SHEET.cap}" data-alt="${CAMPO_SHEET.alt}" aria-label="Ampliar la planilla SINIGAN">
+          <img src="${CAMPO_IMG}${CAMPO_SHEET.src}" alt="${CAMPO_SHEET.alt}" width="1600" height="751" decoding="async"><small>${CAMPO_SHEET.cap}</small></button></div>
+        <div class="cp-wall"><div class="cp-grid">${CAMPO_FOTOS.map(([src, cap, r], i) => `<button class="cp-pol" data-src="${src}" data-cap="${cap}" style="--r:${r}deg;--k:${i}" aria-label="Ampliar: ${cap}">
+          <img src="${CAMPO_IMG}${src}" alt="${cap}" width="900" height="1200" loading="lazy" decoding="async"><span>${cap}</span></button>`).join('')}</div></div>
+      </div>
+      <p class="cp-why" data-a>El papel autoriza mover 10 animales, pero no dice <b>cuál es cuál</b>. Por eso la identificación es poco confiable.</p></div>`,
+    mount(root) {
+      const lb = campoLightbox();
+      $$('.cp-sheet, .cp-pol', root).forEach(b => b.onclick = () => lb.open(CAMPO_IMG + b.dataset.src, b.dataset.cap, b.dataset.alt, b));
+    },
+    enter(root) {
+      const sheet = $('.cp-sheet', root), pols = $$('.cp-pol', root), why = $('.cp-why', root);
+      gsap.killTweensOf([sheet, ...pols, why]);
+      // la planilla cae girando sobre la mesa y se acomoda
+      gsap.timeline({ delay: 0.25 })
+        .fromTo(sheet, { opacity: 0, y: -260, x: -40, rotation: -32, rotationX: 55, scale: 1.08, transformPerspective: 900 },
+          { opacity: 1, y: 0, x: 0, rotation: -6, rotationX: 0, scale: 1, duration: 0.95, ease: 'power2.in' })
+        .to(sheet, { rotation: -1.5, y: -6, duration: 0.22, ease: 'sine.out' })
+        .to(sheet, { rotation: -3, y: 0, duration: 0.35, ease: 'bounce.out', clearProps: 'transform' });
+      // las fotos entran como polaroids, una por una
+      pols.forEach((p, i) => {
+        const r = parseFloat(p.style.getPropertyValue('--r'));
+        gsap.fromTo(p, { opacity: 0, y: -70, x: 50, rotation: r + (i % 2 ? 18 : -18), scale: 1.2 },
+          { opacity: 1, y: 0, x: 0, rotation: r, scale: 1, duration: 0.6, delay: 1.15 + i * 0.22, ease: 'back.out(1.5)', clearProps: 'transform' });
+      });
+      gsap.fromTo(why, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, delay: 1.3 + pols.length * 0.22 });
+    },
+    leave() { document.getElementById('cp-lb')?.close?.(); },
+    notes: { idea: 'Lo que encontramos en las fincas: el papel que hoy acompaña a los animales y cómo se ve el hocico de cerca.', guion: [
+      'A la izquierda está una guía sanitaria de movilización original, expedida en el punto de servicio SINIGAN virtual. Difuminamos los nombres y las cédulas de las personas.',
+      'La guía autoriza mover 10 animales: cinco hembras de 3 a 5 años y cinco machos de 3 a 9 meses. Pero la casilla de identificación, la del hierro, la chapeta o el microchip, está vacía: el papel dice cuántos animales son, no cuáles.',
+      'A la derecha están fotos de nuestro trabajo de campo: bovinos en el potrero y en el corral, un arete de identificación, un bovino sujetado, y el hocico de frente y de cerca. Al hacer clic en cualquiera se amplía.',
+      'En el detalle del hocico se ven las crestas y los surcos que el prototipo compara. También se nota que cada foto depende de la luz, la distancia y la limpieza del hocico, que son condiciones que registramos en la ficha de captura.',
+      'Por eso esto importa: si la identidad del animal depende de un papel que no dice cuál es cuál, o de un arete que se puede perder, la identificación es poco confiable. Eso es lo que el prototipo busca mejorar.',
+    ] },
+  },
+
   planteamiento: {
     id: 'planteamiento', title: 'Planteamiento del problema', spk: 'D', wide: true, hide3d: true,
     html: () => `<div class="col wide pp-col">

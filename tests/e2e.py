@@ -46,9 +46,9 @@ def responsive(b):
 def presentation(b):
     pg = b.new_page(viewport={'width': 1440, 'height': 810}); watch(pg, 'pres')
     pg.goto(BASE); pg.wait_for_function('window.NASOID_P', timeout=120000)
-    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 14 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
-    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'planteamiento', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'estado-arte']
-    check('pres.orden_documento', ids[:8] == want and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
+    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 15 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
+    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'planteamiento', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'campo', 'estado-arte']
+    check('pres.orden_documento', ids[:9] == want and ids.index('campo') == ids.index('metodologia') + 1 and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
     links = pg.eval_on_selector_all('a.btn.amber', 'els => els.map(e => e.getAttribute("href"))')
     check('pres.boton_simulador', len(links) >= 2 and all('experience' in l for l in links), links)
     for i in range(n):
@@ -76,6 +76,18 @@ def presentation(b):
     shot(pg, 'pres_corpus_filtro'); check('pres.corpus_filtros', (a, c1, c2, c3) == (11, 3, 7, 1), (a, c1, c2, c3))
     pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('metodologia'))"); pg.wait_for_timeout(3500); i0 = pg.evaluate('NASOID_P.idx'); pg.click('.step >> nth=4'); pg.wait_for_timeout(900)
     check('pres.escalera_in_situ', pg.evaluate('NASOID_P.idx') == i0 and 'tres sesiones' in pg.inner_text('#ladder-out'), pg.inner_text('#ladder-out')[:80]); shot(pg, 'pres_escalera')
+    # trabajo de campo: planilla y polaroids con visor ampliado (Esc y clic afuera lo cierran)
+    pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('campo'))"); pg.wait_for_timeout(3500); shot(pg, 'pres_campo')
+    imgs = pg.evaluate("[...document.querySelectorAll('#s-campo img')].map(i => [i.complete && i.naturalWidth > 0, i.getAttribute('src')])")
+    check('pres.campo_imagenes', len(imgs) == 7 and all(ok for ok, _ in imgs), imgs)
+    i0 = pg.evaluate('NASOID_P.idx'); pg.click('#s-campo .cp-sheet'); pg.wait_for_timeout(700)
+    big = pg.evaluate("(() => { const i = document.querySelector('#cp-lb img'); return [i.naturalWidth, i.getBoundingClientRect().width]; })()")
+    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300); shot(pg, 'pres_campo_visor')
+    ok1 = pg.is_visible('#cp-lb') and 'SINIGAN' in pg.inner_text('#cp-lb figcaption') and pg.evaluate('NASOID_P.idx') == i0
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500); ok2 = not pg.is_visible('#cp-lb')
+    pg.click('#s-campo .cp-pol >> nth=5'); pg.wait_for_timeout(700); ok3 = pg.is_visible('#cp-lb') and 'hocico' in pg.inner_text('#cp-lb figcaption').lower()
+    pg.mouse.click(8, 400); pg.wait_for_timeout(500); ok4 = not pg.is_visible('#cp-lb')
+    check('pres.campo_visor', ok1 and ok2 and ok3 and ok4 and pg.evaluate('NASOID_P.idx') == i0, (ok1, ok2, ok3, ok4, big))
     pg.keyboard.press('m'); pg.wait_for_timeout(300); check('pres.indice', pg.is_visible('#index')); pg.keyboard.press('Escape')
     pg.keyboard.press('n'); pg.wait_for_timeout(300); check('pres.notas', pg.is_visible('#notes')); pg.keyboard.press('n')
     m = b.new_page(viewport={'width': 390, 'height': 844}); watch(m, 'pres-movil'); m.goto(BASE, timeout=180000); m.wait_for_function('window.NASOID_P', timeout=120000); m.wait_for_timeout(2500); shot(m, 'pres_movil'); m.close()
