@@ -78,14 +78,22 @@ def presentation(b):
     check('pres.escalera_in_situ', pg.evaluate('NASOID_P.idx') == i0 and 'tres sesiones' in pg.inner_text('#ladder-out'), pg.inner_text('#ladder-out')[:80]); shot(pg, 'pres_escalera')
     # trabajo de campo: planilla y polaroids con visor ampliado (Esc y clic afuera lo cierran)
     pg.evaluate("NASOID_P.go(NASOID_P.ids.indexOf('campo'))"); pg.wait_for_timeout(3500); shot(pg, 'pres_campo')
+    pg.wait_for_function("[...document.querySelectorAll('#s-campo img')].every(i => i.complete && i.naturalWidth > 0)", timeout=60000)
     imgs = pg.evaluate("[...document.querySelectorAll('#s-campo img')].map(i => [i.complete && i.naturalWidth > 0, i.getAttribute('src')])")
-    check('pres.campo_imagenes', len(imgs) == 7 and all(ok for ok, _ in imgs), imgs)
+    check('pres.campo_imagenes', len(imgs) == 31 and all(ok for ok, _ in imgs) and len({s for _, s in imgs}) == 16, f'{len(imgs)} imágenes · {len({s for _, s in imgs})} distintas')
+    tabs = []
+    for k in range(4):
+        pg.click(f'#s-campo .cp-tab >> nth={k}'); pg.wait_for_timeout(1600)
+        tabs.append(pg.eval_on_selector_all('#s-campo .cp-set.on .cp-pol, #s-campo .cp-set.on .cp-th', 'els => els.filter(e => e.offsetParent).length'))
+    shot(pg, 'pres_campo_todas'); check('pres.campo_grupos', tabs == [5, 5, 5, 15], tabs)
+    pg.click('#s-campo .cp-tab >> nth=0'); pg.wait_for_timeout(1600)
     i0 = pg.evaluate('NASOID_P.idx'); pg.click('#s-campo .cp-sheet'); pg.wait_for_timeout(700)
     big = pg.evaluate("(() => { const i = document.querySelector('#cp-lb img'); return [i.naturalWidth, i.getBoundingClientRect().width]; })()")
-    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300); shot(pg, 'pres_campo_visor')
-    ok1 = pg.is_visible('#cp-lb') and 'SINIGAN' in pg.inner_text('#cp-lb figcaption') and pg.evaluate('NASOID_P.idx') == i0
+    cap0 = pg.inner_text('#cp-lb figcaption'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(400); shot(pg, 'pres_campo_visor')
+    ok1 = pg.is_visible('#cp-lb') and 'SINIGAN' in cap0 and pg.inner_text('#cp-lb figcaption span').startswith('2 / 16') and pg.evaluate('NASOID_P.idx') == i0
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500); ok2 = not pg.is_visible('#cp-lb')
-    pg.click('#s-campo .cp-pol >> nth=5'); pg.wait_for_timeout(700); ok3 = pg.is_visible('#cp-lb') and 'hocico' in pg.inner_text('#cp-lb figcaption').lower()
+    pg.click('#s-campo .cp-set.on .cp-pol >> nth=4'); pg.wait_for_timeout(700); c0 = pg.inner_text('#cp-lb figcaption span'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500)
+    ok3 = pg.is_visible('#cp-lb') and c0.startswith('6 / 16') and pg.inner_text('#cp-lb figcaption span').startswith('7 / 16') and 'lazo' in pg.inner_text('#cp-lb figcaption b').lower()
     pg.mouse.click(8, 400); pg.wait_for_timeout(500); ok4 = not pg.is_visible('#cp-lb')
     check('pres.campo_visor', ok1 and ok2 and ok3 and ok4 and pg.evaluate('NASOID_P.idx') == i0, (ok1, ok2, ok3, ok4, big))
     pg.keyboard.press('m'); pg.wait_for_timeout(300); check('pres.indice', pg.is_visible('#index')); pg.keyboard.press('Escape')

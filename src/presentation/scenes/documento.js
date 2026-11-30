@@ -43,86 +43,126 @@ const SCREENS = [
   `<div class="sc sc-db">${[['19', 'bovinos'], ['42', 'consultas'], ['3', 'alertas'], ['0,91', 'confianza']].map(([n, l], k) => `<div class="sc-t" style="--k:${k}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`,
 ];
 
-/** Anexo · Trabajo de campo (última diapositiva): la guía SINIGAN original (con datos personales difuminados) y fotos de las fincas.
- *  Los pies de foto solo dicen lo que se ve en cada imagen. */
+/** Anexo · Trabajo de campo (última diapositiva): la planilla SINIGAN original (nombres y cédulas
+ *  difuminados) y fotos de las fincas en tres grupos. Los pies de foto solo dicen lo que se ve. */
 const CAMPO_IMG = `${import.meta.env.BASE_URL}campo/`;
-const CAMPO_SHEET = { src: 'planilla-sinigan.webp', cap: 'Planilla SINIGAN original · nombres y cédulas difuminados', alt: 'Guía sanitaria de movilización expedida en el punto de servicio SINIGAN virtual, con los nombres y las cédulas difuminados' };
-const CAMPO_FOTOS = [
-  ['potrero.webp', 'Bovinos en el potrero', -5],
-  ['corral.webp', 'Bovino en el corral', 3],
-  ['arete.webp', 'Arete de identificación', -2],
-  ['sujecion.webp', 'Bovino sujetado', 4],
-  ['hocico-frente.webp', 'Hocico de frente', -4],
-  ['hocico-detalle.webp', 'Detalle del hocico', 2.5],
+const CAMPO_SHEET = { src: 'planilla-sinigan.webp', cap: 'Planilla SINIGAN original · nombres y cédulas difuminados', alt: 'Guía sanitaria de movilización expedida en el punto de servicio SINIGAN virtual, con los nombres y las cédulas difuminados', o: 'h', g: 'Planilla' };
+/** [archivo, pie, orientación (h = horizontal 4:3, v = vertical 3:4)] · las tres primeras de cada grupo van en la fila de arriba */
+const CAMPO_GRUPOS = [
+  ['Las fincas', [['celular-junto-al-bovino.webp', 'Con el celular, junto al bovino', 'h'], ['paisaje.webp', 'El paisaje de la zona', 'h'], ['ladera.webp', 'En la ladera, cerca del bovino', 'h'], ['potrero.webp', 'Bovinos en el potrero', 'v'], ['corral.webp', 'Bovino en el corral', 'v']]],
+  ['Los bovinos', [['cuerda.webp', 'Con un lazo, junto a los bovinos', 'v'], ['arete.webp', 'Arete de identificación', 'v'], ['sujecion.webp', 'Bovino sujetado', 'v'], ['amarrado.webp', 'Bovino con lazo', 'v'], ['pastando.webp', 'Bovino pastando', 'v']]],
+  ['El hocico', [['hocico-frente.webp', 'Hocico de frente', 'v'], ['cara-hocico.webp', 'Cara y hocico', 'v'], ['hocico-detalle.webp', 'Detalle del hocico', 'v'], ['hocico-residuos.webp', 'Hocico con residuos', 'v'], ['hocico-pardo.webp', 'Hocico de un bovino pardo', 'v']]],
 ];
+const ROT = [-4, 3, -2, 4, -3];
+const AR = o => (o === 'h' ? 4 / 3 : 3 / 4);
+/** Todas las imágenes en orden, para recorrerlas en el visor con las flechas. */
+const CAMPO_ALL = [CAMPO_SHEET, ...CAMPO_GRUPOS.flatMap(([g, fotos]) => fotos.map(([src, cap, o]) => ({ src, cap, o, g })))];
 /** Visor ampliado compartido (fuera de la diapositiva, que se desplaza con transformaciones). */
 function campoLightbox() {
   let lb = document.getElementById('cp-lb');
   if (lb) return lb;
   lb = document.createElement('div'); lb.id = 'cp-lb'; lb.className = 'cp-lb interactive hidden';
   lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Imagen ampliada');
-  lb.innerHTML = '<figure class="cp-lb-fig"><img alt=""><figcaption></figcaption></figure><button class="cp-lb-x" aria-label="Cerrar (Esc)">×</button>';
+  lb.innerHTML = `<figure class="cp-lb-fig"><img alt=""><figcaption><b></b><span></span></figcaption></figure>
+    <button class="cp-lb-nav prev" aria-label="Anterior (←)">‹</button><button class="cp-lb-nav next" aria-label="Siguiente (→)">›</button>
+    <button class="cp-lb-x" aria-label="Cerrar (Esc)">×</button>`;
   document.body.append(lb);
-  const close = () => { if (lb.classList.contains('hidden')) return; gsap.to(lb, { opacity: 0, duration: 0.2, onComplete: () => { lb.classList.add('hidden'); gsap.set(lb, { clearProps: 'opacity' }); } }); lb._from?.focus?.(); };
-  lb.addEventListener('click', e => { if (!e.target.closest('.cp-lb-fig img')) close(); });
+  let cur = 0, tx = null;
+  const show = (i, dir = 0) => {
+    cur = (i + CAMPO_ALL.length) % CAMPO_ALL.length; const it = CAMPO_ALL[cur], img = $('img', lb);
+    img.src = CAMPO_IMG + it.src; img.alt = it.alt || it.cap;
+    $('figcaption b', lb).textContent = it.cap; $('figcaption span', lb).textContent = `${cur + 1} / ${CAMPO_ALL.length} · ${it.g}`;
+    if (dir) gsap.fromTo(img, { opacity: 0, x: 40 * dir }, { opacity: 1, x: 0, duration: 0.3, ease: 'power2.out' });
+  };
+  const close = () => { if (lb.classList.contains('hidden')) return; gsap.to(lb, { opacity: 0, duration: 0.2, onComplete: () => { lb.classList.add('hidden'); gsap.set(lb, { clearProps: 'opacity' }); } }); lb._from?.focus?.({ preventScroll: true }); };
+  lb.addEventListener('click', e => {
+    if (e.target.closest('.cp-lb-nav')) return show(cur + (e.target.closest('.next') ? 1 : -1), e.target.closest('.next') ? 1 : -1);
+    if (!e.target.closest('.cp-lb-fig img')) close();
+  });
+  lb.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(d) > 50) show(cur + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); });
   addEventListener('keydown', e => {
     if (lb.classList.contains('hidden')) return;
     if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') show(cur + 1, 1); else if (e.key === 'ArrowLeft') show(cur - 1, -1);
     e.stopImmediatePropagation(); if (e.key !== 'Tab') e.preventDefault(); // mientras está abierto, las teclas no cambian de diapositiva
   }, true);
-  lb.open = (src, cap, alt, from) => {
-    const img = $('img', lb); img.src = src; img.alt = alt || cap; $('figcaption', lb).textContent = cap; lb._from = from;
-    lb.classList.remove('hidden'); $('.cp-lb-x', lb).focus({ preventScroll: true });
+  lb.open = (i, from) => {
+    lb._from = from; show(i); lb.classList.remove('hidden'); $('.cp-lb-x', lb).focus({ preventScroll: true });
     gsap.fromTo(lb, { opacity: 0 }, { opacity: 1, duration: 0.25 }); gsap.fromTo($('.cp-lb-fig', lb), { scale: 0.86, y: 20 }, { scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.6)' });
   };
   lb.close = close;
   return lb;
 }
+const campoPol = (src, cap, o, i, n) => `<button class="cp-pol ${o}" data-n="${n}" style="--r:${ROT[i]}deg;--a:${AR(o)}" aria-label="Ampliar: ${cap}">
+  <img data-src="${CAMPO_IMG}${src}" alt="${cap}" width="${o === 'h' ? 1200 : 900}" height="${o === 'h' ? 900 : 1200}" decoding="async"><span>${cap}</span></button>`;
 
 export const DOCUMENTO = {
   campo: {
     id: 'campo', title: 'Trabajo de campo', spk: 'D', wide: true, hide3d: true,
-    html: () => `<div class="col wide cp-col">
+    html: () => { let n = 0; return `<div class="col wide cp-col">
       <div class="eyebrow" data-a>Anexos · trabajo de campo</div>
       <h2 data-a>Así se ve el <em>trabajo de campo</em>.</h2>
       <div class="cp interactive">
-        <div class="cp-desk"><button class="cp-sheet" data-src="${CAMPO_SHEET.src}" data-cap="${CAMPO_SHEET.cap}" data-alt="${CAMPO_SHEET.alt}" aria-label="Ampliar la planilla SINIGAN">
+        <div class="cp-desk"><button class="cp-sheet" data-n="0" aria-label="Ampliar la planilla SINIGAN">
           <img src="${CAMPO_IMG}${CAMPO_SHEET.src}" alt="${CAMPO_SHEET.alt}" width="1600" height="751" decoding="async"><small>${CAMPO_SHEET.cap}</small></button></div>
-        <div class="cp-wall"><div class="cp-grid">${CAMPO_FOTOS.map(([src, cap, r], i) => `<button class="cp-pol" data-src="${src}" data-cap="${cap}" style="--r:${r}deg;--k:${i}" aria-label="Ampliar: ${cap}">
-          <img src="${CAMPO_IMG}${src}" alt="${cap}" width="900" height="1200" loading="lazy" decoding="async"><span>${cap}</span></button>`).join('')}</div></div>
+        <div class="cp-right">
+          <div class="cp-tabs" role="tablist">${CAMPO_GRUPOS.map(([g, f], k) => `<button class="cp-tab" role="tab" data-k="${k}">${g}<i>${f.length}</i><u></u></button>`).join('')}<button class="cp-tab" role="tab" data-k="${CAMPO_GRUPOS.length}">Todas<i>${CAMPO_ALL.length - 1}</i><u></u></button><span class="cp-hint">${CAMPO_ALL.length - 1} fotos · clic para ampliar</span></div>
+          <div class="cp-wall">${CAMPO_GRUPOS.map(([g, fotos]) => {
+            const s = o => fotos.slice(o === 'top' ? 0 : 3, o === 'top' ? 3 : 5).reduce((t, f) => t + AR(f[2]), 0), k1 = s('top') + s('bot'), k2 = Math.max(s('top'), s('bot'));
+            return `<div class="cp-set" role="tabpanel" aria-label="${g}" style="--k1:${k1.toFixed(3)};--k2:${k2.toFixed(3)}">${fotos.map(([src, cap, o], i) => (i === 3 ? '<i class="cp-br"></i>' : '') + campoPol(src, cap, o, i, ++n)).join('')}</div>`;
+          }).join('')}<div class="cp-set cp-all" role="tabpanel" aria-label="Todas las fotos">${CAMPO_ALL.slice(1).map((f, i) => `<button class="cp-th" data-n="${i + 1}" style="--r:${ROT[i % 5] / 2}deg" aria-label="Ampliar: ${f.cap}" title="${f.cap}"><img data-src="${CAMPO_IMG}${f.src}" alt="${f.cap}" width="300" height="300" decoding="async"></button>`).join('')}</div></div>
+        </div>
       </div>
-      <p class="cp-why" data-a>El papel autoriza mover 10 animales, pero no dice <b>cuál es cuál</b>. Por eso la identificación es poco confiable.</p></div>`,
+      <p class="cp-why" data-a>El papel autoriza mover 10 animales, pero no dice <b>cuál es cuál</b>. Por eso la identificación es poco confiable.</p></div>`; },
     mount(root) {
       const lb = campoLightbox();
-      $$('.cp-sheet, .cp-pol', root).forEach(b => b.onclick = () => lb.open(CAMPO_IMG + b.dataset.src, b.dataset.cap, b.dataset.alt, b));
+      // las fotos se descargan al llegar a esta diapositiva, no al abrir la presentación
+      $$('img[data-src]', root).forEach(img => { img.src = img.dataset.src; });
+      $$('.cp-sheet, .cp-pol, .cp-th', root).forEach(b => b.onclick = () => lb.open(+b.dataset.n, b));
+      const sets = $$('.cp-set', root), tabs = $$('.cp-tab', root);
+      this._group = (k, anim = true) => {
+        this._k = k;
+        tabs.forEach((t, j) => { t.classList.toggle('on', j === k); t.setAttribute('aria-selected', j === k); });
+        sets.forEach((s, j) => s.classList.toggle('on', j === k));
+        const bar = $$('.cp-tab u', root); gsap.killTweensOf(bar); gsap.set(bar, { scaleX: 0 });
+        if (this._autoOn) gsap.fromTo(bar[k], { scaleX: 0 }, { scaleX: 1, duration: 7, ease: 'none', transformOrigin: '0 50%' });
+        if (!anim) return;
+        // las fotos entran como polaroids, una por una
+        $$('.cp-pol, .cp-th', sets[k]).forEach((p, i) => {
+          const r = parseFloat(p.style.getPropertyValue('--r')); gsap.killTweensOf(p);
+          gsap.fromTo(p, { opacity: 0, y: -70, x: 50, rotation: r + (i % 2 ? 18 : -18), scale: 1.2 },
+            { opacity: 1, y: 0, x: 0, rotation: r, scale: 1, duration: 0.55, delay: (this._d0 || 0) + i * (sets[k].classList.contains('cp-all') ? 0.05 : 0.16), ease: 'back.out(1.5)', clearProps: 'transform' });
+        });
+        this._d0 = 0;
+      };
+      tabs.forEach(t => t.onclick = () => { this._autoOn = false; clearInterval(this._auto); this._group(+t.dataset.k); });
     },
     enter(root) {
-      const sheet = $('.cp-sheet', root), pols = $$('.cp-pol', root), why = $('.cp-why', root);
-      gsap.killTweensOf([sheet, ...pols, why]);
+      const sheet = $('.cp-sheet', root), why = $('.cp-why', root);
+      gsap.killTweensOf([sheet, why]); clearInterval(this._auto); this._autoOn = true;
       // la planilla cae girando sobre la mesa y se acomoda
       gsap.timeline({ delay: 0.25 })
         .fromTo(sheet, { opacity: 0, y: -260, x: -40, rotation: -32, rotationX: 55, scale: 1.08, transformPerspective: 900 },
           { opacity: 1, y: 0, x: 0, rotation: -6, rotationX: 0, scale: 1, duration: 0.95, ease: 'power2.in' })
         .to(sheet, { rotation: -1.5, y: -6, duration: 0.22, ease: 'sine.out' })
         .to(sheet, { rotation: -3, y: 0, duration: 0.35, ease: 'bounce.out', clearProps: 'transform' });
-      // las fotos entran como polaroids, una por una
-      pols.forEach((p, i) => {
-        const r = parseFloat(p.style.getPropertyValue('--r'));
-        gsap.fromTo(p, { opacity: 0, y: -70, x: 50, rotation: r + (i % 2 ? 18 : -18), scale: 1.2 },
-          { opacity: 1, y: 0, x: 0, rotation: r, scale: 1, duration: 0.6, delay: 1.15 + i * 0.22, ease: 'back.out(1.5)', clearProps: 'transform' });
-      });
-      gsap.fromTo(why, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, delay: 1.3 + pols.length * 0.22 });
+      gsap.fromTo($$('.cp-tab', root), { opacity: 0, y: 10 }, { opacity: 1, y: 0, stagger: 0.08, duration: 0.4, delay: 0.9 });
+      this._d0 = 1.1; this._group(0);
+      gsap.fromTo(why, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, delay: 2.2 });
+      // recorre los tres grupos solo hasta que alguien haga clic en una pestaña
+      this._auto = setInterval(() => { if (!root.classList.contains('on') || !this._autoOn) return clearInterval(this._auto); this._group((this._k + 1) % (CAMPO_GRUPOS.length + 1)); }, 7000);
     },
-    leave() { document.getElementById('cp-lb')?.close?.(); },
-    notes: { idea: 'Lo que encontramos en las fincas: el papel que hoy acompaña a los animales y cómo se ve el hocico de cerca.', guion: [
+    leave() { clearInterval(this._auto); document.getElementById('cp-lb')?.close?.(); },
+    notes: { idea: 'Lo que encontramos en las fincas: el papel que hoy acompaña a los animales y las fotos del trabajo de campo en tres grupos.', guion: [
       'A la izquierda está una guía sanitaria de movilización original, expedida en el punto de servicio SINIGAN virtual. Difuminamos los nombres y las cédulas de las personas.',
       'La guía autoriza mover 10 animales: cinco hembras de 3 a 5 años y cinco machos de 3 a 9 meses. Pero la casilla de identificación, la del hierro, la chapeta o el microchip, está vacía: el papel dice cuántos animales son, no cuáles.',
-      'A la derecha están fotos de nuestro trabajo de campo: bovinos en el potrero y en el corral, un arete de identificación, un bovino sujetado, y el hocico de frente y de cerca. Al hacer clic en cualquiera se amplía.',
-      'En el detalle del hocico se ven las crestas y los surcos que el prototipo compara. También se nota que cada foto depende de la luz, la distancia y la limpieza del hocico, que son condiciones que registramos en la ficha de captura.',
+      'A la derecha están las 15 fotos del trabajo de campo en tres grupos, que van pasando solos o con clic en cada pestaña; la pestaña Todas las muestra juntas. Las fincas: la toma con el celular junto al bovino, el paisaje, la ladera, el potrero y el corral. Los bovinos: el lazo, un arete de identificación, un animal sujetado y otros en el potrero. El hocico: de frente, de cerca, con residuos y de un bovino pardo.',
+      'Al hacer clic en cualquier imagen se amplía, y con las flechas se recorren todas sin salir del visor.',
+      'En los detalles del hocico se ven las crestas y los surcos que el prototipo compara. También se nota que cada foto depende de la luz, la distancia y la limpieza del hocico, que son condiciones que registramos en la ficha de captura.',
       'Por eso esto importa: si la identidad del animal depende de un papel que no dice cuál es cuál, o de un arete que se puede perder, la identificación es poco confiable. Eso es lo que el prototipo busca mejorar.',
     ] },
   },
-
   planteamiento: {
     id: 'planteamiento', title: 'Planteamiento del problema', spk: 'D', wide: true, hide3d: true,
     html: () => `<div class="col wide pp-col">
