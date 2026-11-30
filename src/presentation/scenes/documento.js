@@ -1,5 +1,5 @@
 /* Diapositivas que siguen capítulos del documento: 2 · Planteamiento y efectos,
-   3 · Justificación, 4.3 · Alcance, 5 · Trabajo de campo y 7 · Aspectos administrativos.
+   3 · Justificación, 4.3 · Alcance, 7 · Aspectos administrativos y el anexo de trabajo de campo.
    Poco texto en pantalla: la explicación completa va en las notas del expositor. */
 import gsap from 'gsap';
 import { PROBLEM, SCOPE } from '../../shared/content.js';
@@ -43,7 +43,7 @@ const SCREENS = [
   `<div class="sc sc-db">${[['19', 'bovinos'], ['42', 'consultas'], ['3', 'alertas'], ['0,91', 'confianza']].map(([n, l], k) => `<div class="sc-t" style="--k:${k}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`,
 ];
 
-/** 5 · Trabajo de campo: la guía SINIGAN original (con datos personales difuminados) y fotos de las fincas.
+/** Anexo · Trabajo de campo (última diapositiva): la guía SINIGAN original (con datos personales difuminados) y fotos de las fincas.
  *  Los pies de foto solo dicen lo que se ve en cada imagen. */
 const CAMPO_IMG = `${import.meta.env.BASE_URL}campo/`;
 const CAMPO_SHEET = { src: 'planilla-sinigan.webp', cap: 'Planilla SINIGAN original · nombres y cédulas difuminados', alt: 'Guía sanitaria de movilización expedida en el punto de servicio SINIGAN virtual, con los nombres y las cédulas difuminados' };
@@ -83,7 +83,7 @@ export const DOCUMENTO = {
   campo: {
     id: 'campo', title: 'Trabajo de campo', spk: 'D', wide: true, hide3d: true,
     html: () => `<div class="col wide cp-col">
-      <div class="eyebrow" data-a>5 · Metodología · trabajo de campo</div>
+      <div class="eyebrow" data-a>Anexos · trabajo de campo</div>
       <h2 data-a>Así se ve el <em>trabajo de campo</em>.</h2>
       <div class="cp interactive">
         <div class="cp-desk"><button class="cp-sheet" data-src="${CAMPO_SHEET.src}" data-cap="${CAMPO_SHEET.cap}" data-alt="${CAMPO_SHEET.alt}" aria-label="Ampliar la planilla SINIGAN">

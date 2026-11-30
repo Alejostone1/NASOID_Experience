@@ -46,9 +46,9 @@ def responsive(b):
 def presentation(b):
     pg = b.new_page(viewport={'width': 1440, 'height': 810}); watch(pg, 'pres')
     pg.goto(BASE); pg.wait_for_function('window.NASOID_P', timeout=120000)
-    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 15 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
-    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'planteamiento', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'campo', 'estado-arte']
-    check('pres.orden_documento', ids[:9] == want and ids.index('campo') == ids.index('metodologia') + 1 and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
+    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 15 and pg.evaluate('NASOID_P.ids')[-2:] == ['experiencia', 'campo'] and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
+    ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'planteamiento', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'metodologia', 'estado-arte']
+    check('pres.orden_documento', ids[:8] == want and ids[-1] == 'campo' and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
     links = pg.eval_on_selector_all('a.btn.amber', 'els => els.map(e => e.getAttribute("href"))')
     check('pres.boton_simulador', len(links) >= 2 and all('experience' in l for l in links), links)
     for i in range(n):
