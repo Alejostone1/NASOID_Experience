@@ -46,14 +46,14 @@ Este repositorio reúne dos experiencias web que comparten el mismo modelo 3D de
 
 | | Ruta | Para qué sirve |
 |---|---|---|
-| 🎬 | [`/`](https://nasoid-experience.vercel.app/) | **Presentación de sustentación**: 21 escenas animadas y clicables, en el orden del documento y adaptadas al celular, con un bovino 3D de fondo, una biblioteca de 71 referencias con enlaces reales y notas del expositor. |
+| 🎬 | [`/`](https://nasoid-experience.vercel.app/) | **Presentación de sustentación**: 20 escenas animadas y clicables, en el orden del documento y adaptadas al celular, con un bovino 3D de fondo, una biblioteca de 71 referencias con enlaces reales y notas del expositor. |
 | 🐄 | [`/experience/`](https://nasoid-experience.vercel.app/experience/) | **Simulador**: una finca 3D donde caminas con un operario, llevas un bovino al brete, fotografías su hocico y ves cómo el sistema lo identifica con ResNet50. Todo corre en el navegador. |
 
 ---
 
 ## La presentación
 
-Sigue el orden de los capítulos del documento: **Planteamiento del problema · Justificación · Objetivos y alcance · Metodología · Marco de referencia · Aspectos administrativos**, y cierra con la demostración y las referencias. Cada escena tiene animaciones de entrada, elementos clicables y citas que abren su fuente, con poco texto en pantalla: la explicación completa está en las notas del expositor (`N`).
+Sigue el orden de los capítulos del documento: **Planteamiento del problema · Justificación · Objetivos y alcance · Metodología · Marco de referencia · Aspectos administrativos**, y cierra con el agradecimiento, las referencias y la demostración. El público no ve un contador de diapositivas. Cada escena tiene animaciones de entrada, elementos clicables y citas que abren su fuente, con poco texto en pantalla: la explicación completa está en las notas del expositor (`N`).
 
 <table>
 <tr>
@@ -77,7 +77,7 @@ Sigue el orden de los capítulos del documento: **Planteamiento del problema · 
 <td><img src="docs/screens/pres-administrativos.jpg" alt="Aspectos administrativos"><br><b>Aspectos administrativos.</b> Tres tarjetas animadas: el equipo, la dona de costos de la Tabla 13 y el cronograma de la Tabla 14.</td>
 </tr>
 <tr>
-<td><img src="docs/screens/pres-propuesta.jpg" alt="Marco teórico"><br><b>Marco teórico.</b> Las cuatro propiedades del rasgo biométrico, con el hocico resaltado en 3D.</td>
+<td><img src="docs/screens/pres-funciona.jpg" alt="Marco teórico"><br><b>Marco teórico.</b> Cómo funciona: captura, recorte, vector de características y comparación.</td>
 <td><img src="docs/screens/pres-biblioteca.jpg" alt="Biblioteca"><br><b>Biblioteca.</b> 71 referencias en APA 7, con búsqueda, filtros y enlaces DOI o arXiv.</td>
 </tr>
 </table>
@@ -188,7 +188,7 @@ flowchart LR
 ## Cómo está construido
 
 ```text
-├── index.html                 presentación (21 escenas)
+├── index.html                 presentación (20 escenas)
 ├── experience/index.html      simulador
 ├── src/
 │   ├── presentation/

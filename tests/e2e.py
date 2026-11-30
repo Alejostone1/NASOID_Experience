@@ -46,11 +46,11 @@ def responsive(b):
 def presentation(b):
     pg = b.new_page(viewport={'width': 1440, 'height': 810}); watch(pg, 'pres')
     pg.goto(BASE); pg.wait_for_function('window.NASOID_P', timeout=120000)
-    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 21, n)
+    n = pg.evaluate('NASOID_P.count'); check('pres.escenas', n == 20 and pg.evaluate('NASOID_P.ids')[-1] == 'experiencia' and 'propuesta' not in pg.evaluate('NASOID_P.ids'), n)
     ids = pg.evaluate('NASOID_P.ids'); want = ['portada', 'contexto', 'planteamiento', 'efectos', 'pregunta', 'justificacion', 'objetivos', 'alcance', 'enfoque', 'metodologia']
     check('pres.orden_documento', ids[:10] == want and 'poblacion' not in ids and 'paradigmas' not in ids and ids.index('metodologia') < ids.index('estado-arte') < ids.index('administrativos'), ids)
     links = pg.eval_on_selector_all('a.btn.amber', 'els => els.map(e => e.getAttribute("href"))')
-    check('pres.boton_simulador', len(links) >= 3 and all('experience' in l for l in links), links)
+    check('pres.boton_simulador', len(links) >= 2 and all('experience' in l for l in links), links)
     for i in range(n):
         if i: pg.keyboard.press('ArrowRight')
         pg.wait_for_timeout(2200); shot(pg, f'pres_{i + 1:02d}')
